@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Administrador - Reportes</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header>
+    <h1>Administrador / Responsable</h1>
+    <div><button id="logout">Cerrar sesión</button></div>
+  </header>
+
+  <section class="card">
+    <h3>Catálogos (visualización)</h3>
+    <div id="catalogs"></div>
+    <button id="refresh">Refrescar</button>
+  </section>
+
+  <section class="card">
+    <h3>Filtrar asistencias</h3>
+    <label>Grupo: <input id="fgroup" placeholder="grupo id (opcional)"/></label>
+    <label>Fecha: <input id="fdate" type="date"/></label>
+    <button id="run">Ver</button>
+    <div id="report"></div>
+  </section>
+
+  <!-- Firebase SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-storage-compat.js"></script>
+
+  <script src="firebase.js"></script>
+  <script>
+    document.getElementById('refresh').onclick = renderCatalogs;
+    document.getElementById('run').onclick = async ()=>{
+      const gid = document.getElementById('fgroup').value;
+      const date = document.getElementById('fdate').value;
+      const rec = await queryAttendances({grupo_id: gid, date});
+      const out = document.getElementById('report');
+      if(!rec.length) { out.innerHTML = '<small>No hay registros con esos filtros</small>'; return; }
+      out.innerHTML = '<table><thead><tr><th>Fecha</th><th>Grupo</th><th>Estudiante</th><th>Estado</th></tr></thead><tbody>' + rec.map(r=>`<tr><td>${r.date}</td><td>${r.grupo_id}</td><td>${r.estudiante_id}</td><td>${r.status}</td></tr>`).join('') + '</tbody></table>';
+    };
+
+    async function renderCatalogs(){
+      const groups = await getGroups();
+      const el = document.getElementById('catalogs');
+      el.innerHTML = groups.length ? '<ul>'+groups.map(g=>`<li>${g.id} - ${g.name} (${g.carrera})</li>`).join('')+'</ul>' : '<small>No hay grupos</small>';
+    }
+
+    document.getElementById('logout').onclick = async ()=>{ await firebaseSignOut(); location='index.html'; };
+    renderCatalogs();
+  </script>
+</body>
+</html>

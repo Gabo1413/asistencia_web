@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Docente - Pasar Asistencia</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header>
+    <h1>Docente - Pasar Asistencia</h1>
+    <div><button id="logout">Cerrar sesión</button></div>
+  </header>
+
+  <section class="card">
+    <label>Grupo</label>
+    <select id="groupSelect"></select>
+
+    <label>Fecha</label>
+    <input type="date" id="attDate" />
+
+    <div style="margin-top:8px;">
+      <button id="loadList">Cargar lista</button>
+      <button id="saveBtn">Guardar asistencias (Firestore)</button>
+    </div>
+
+    <div id="students" style="margin-top:12px"></div>
+  </section>
+
+  <section class="card">
+    <h3>Últimos registros</h3>
+    <div id="records"></div>
+  </section>
+
+  <!-- Firebase SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-storage-compat.js"></script>
+
+  <script src="firebase.js"></script>
+  <script>
+    const groupSelect = document.getElementById('groupSelect');
+    const studentsDiv = document.getElementById('students');
+    const recordsDiv = document.getElementById('records');
+
+    async function init(){
+      const groups = await getGroups();
+      groupSelect.innerHTML = groups.map(g=>`<option value="${g.id}">${g.name} — ${g.carrera} — ${g.turno}</option>`).join('');
+      showRecent();
+    }
+
+    document.getElementById('loadList').onclick = async () => {
+      const gid = groupSelect.value;
+      const students = await getStudentsForGroup(gid);
+      studentsDiv.innerHTML = '';
+      students.forEach(s=>{
+        const row = document.createElement('div');
+        row.className = 'row student';
+        row.innerHTML = `<div style="flex:1">${s.name} <small>(${s.id})</small></div>
+          <div>
+            <button class="btn present">Presente</button>
+            <button class="btn absent">Ausente</button>
+            <button class="btn just">Justificado</button>
+          </div>`;
+        row.dataset.sid = s.id;
+        row.dataset.state = 'present';
+        const [p,a,j] = row.querySelectorAll('.btn');
+        p.onclick = ()=>{ row.dataset.state='present'; highlight(row,'present'); };
+        a.onclick = ()=>{ row.dataset.state='absent'; highlight(row,'absent'); };
+        j.onclick = ()=>{ row.dataset.state='justified'; highlight(row,'just'); const note = prompt('Nota de justificación (opcional)'); row.dataset.note = note || ''; };
+        studentsDiv.appendChild(row);
+      });
+    };
+
+    function highlight(row,cls){
+      row.querySelectorAll('.btn').forEach(b=>b.style.opacity=0.4);
+      if(cls==='present') row.querySelector('.present').style.opacity=1;
+      if(cls==='absent') row.querySelector('.absent').style.opacity=1;
+      if(cls==='just') row.querySelector('.just').style.opacity=1;
+    }
+
+    document.getElementById('saveBtn').onclick = async () => {
+      const gid = groupSelect.value;
+      const date = document.getElementById('attDate').value || new Date().toISOString().slice(0,10);
+      const rows = Array.from(document.querySelectorAll('.student'));
+      for(const r of rows){
+        const sid = r.dataset.sid;
+        const state = r.dataset.state || 'present';
+        const note = r.dataset.note || '';
+        await saveAttendance({
+          grupo_id: gid,
+          estudiante_id: sid,
+          date: date,
+          status: state,
+          note: note
+        });
+      }
+      alert('Asistencias guardadas en Firestore (si configuraste firebase).');
+      showRecent();
+    };
+
+    async function showRecent(){
+      const rec = await getRecentAttendances();
+      recordsDiv.innerHTML = rec.length ? '<ul>' + rec.map(r=>`<li>${r.date} - ${r.grupo_id} - ${r.estudiante_id} - ${r.status}</li>`).join('') + '</ul>' : '<small>No hay registros</small>';
+    }
+
+    document.getElementById('logout').onclick = async ()=>{ await firebaseSignOut(); location='index.html'; };
+
+    init();
+  </script>
+</body>
+</html>

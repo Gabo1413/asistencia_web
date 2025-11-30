@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Asistencias - Login</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main class="card">
+    <h1>Asistencias - UNP (Firebase Demo)</h1>
+    <p>Ingresa con correo y contraseña (puedes crear usuarios desde Firebase Auth)</p>
+
+    <label>Email</label>
+    <input id="email" type="email" placeholder="tu@uni.edu" />
+
+    <label>Contraseña</label>
+    <input id="password" type="password" placeholder="contraseña" />
+
+    <div style="display:flex;gap:8px;margin-top:8px;">
+      <button id="loginBtn">Ingresar</button>
+      <button id="signupBtn">Crear cuenta</button>
+    </div>
+
+    <p style="margin-top:12px"><small>O usa rol simulado: selecciona "Entrar como" y será redirigido a la vista</small></p>
+    <select id="quickRole">
+      <option value="">-- Entrar como (demo) --</option>
+      <option value="teacher">Docente (demo)</option>
+      <option value="admin">Administrador (demo)</option>
+      <option value="responsible">Responsable (demo)</option>
+    </select>
+
+    <p id="status" class="muted"></p>
+  </main>
+
+  <!-- Firebase compat SDKs (se usan en modo compat para facilidad) -->
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-storage-compat.js"></script>
+
+  <script src="firebase.js"></script>
+  <script>
+    const status = document.getElementById('status');
+    document.getElementById('loginBtn').onclick = async () => {
+      const email = document.getElementById('email').value;
+      const pass = document.getElementById('password').value;
+      try {
+        await firebaseAuthSignIn(email, pass);
+        status.innerText = 'Ingresado correctamente.';
+        const role = await getUserRole();
+        if(role === 'admin') location.href = 'admin.html';
+        else location.href = 'docente.html';
+      } catch (e) {
+        status.innerText = 'Error: ' + e.message;
+      }
+    };
+
+    document.getElementById('signupBtn').onclick = async () => {
+      const email = document.getElementById('email').value;
+      const pass = document.getElementById('password').value;
+      try {
+        await firebaseAuthSignUp(email, pass);
+        status.innerText = 'Cuenta creada. Revisa Firebase Auth para confirmar Rol o recarga e ingresa.';
+      } catch (e) {
+        status.innerText = 'Error: ' + e.message;
+      }
+    };
+
+    document.getElementById('quickRole').onchange = (e) => {
+      const v = e.target.value;
+      if(!v) return;
+      if(v === 'admin') location.href = 'admin.html';
+      else location.href = 'docente.html';
+    };
+  </script>
+</body>
+</html>
+
